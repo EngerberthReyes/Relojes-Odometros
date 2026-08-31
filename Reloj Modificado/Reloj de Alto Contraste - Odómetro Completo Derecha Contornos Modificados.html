@@ -746,6 +746,13 @@
             );
           });
 
+          elementosGlitchablesCamara = [];
+          slotsCamara.forEach((slot) => {
+            elementosGlitchablesCamara.push(
+              Array.from(slot.rielElement.querySelectorAll(".digito-vga")),
+            );
+          });
+
           actualizarValoresOdometro(true);
         };
 
@@ -909,6 +916,71 @@
         };
 
         setTimeout(dispararGlitchAleatorio, (Math.random() * 2 + 1) * 1000);
+
+        let elementosInvertidosCamaraActuales = [];
+
+        const dispararGlitchCamara = () => {
+          elementosInvertidosCamaraActuales.forEach((el) => {
+            el.classList.remove(
+              "glitch-forzado-oscuro",
+              "glitch-forzado-claro",
+            );
+          });
+          elementosInvertidosCamaraActuales = [];
+
+          if (elementosGlitchablesCamara.length > 0) {
+            const cantidadAleatoria = Math.floor(Math.random() * 2) + 1; // Menos dígitos simultáneos si prefieres
+            const elementosCopia = Array.from(elementosGlitchablesCamara);
+
+            for (
+              let i = 0;
+              i < Math.min(cantidadAleatoria, elementosCopia.length);
+              i++
+            ) {
+              const indiceAleatorio = Math.floor(
+                Math.random() * elementosCopia.length,
+              );
+              const grupoElegido = elementosCopia.splice(indiceAleatorio, 1)[0];
+              const elementoDeReferencia = grupoElegido[0];
+
+              let claseAAgregar = "";
+              if (
+                elementoDeReferencia.classList.contains(
+                  "texto-invertido-oscuro",
+                )
+              ) {
+                claseAAgregar = "glitch-forzado-claro";
+              } else if (
+                elementoDeReferencia.classList.contains("texto-invertido-claro")
+              ) {
+                claseAAgregar = "glitch-forzado-oscuro";
+              }
+
+              if (claseAAgregar) {
+                grupoElegido.forEach((el) => {
+                  el.classList.add(claseAAgregar);
+                  elementosInvertidosCamaraActuales.push(el);
+                });
+              }
+            }
+
+            const duracionGlitch = (Math.random() * 0.8 + 0.3) * 1000;
+            setTimeout(() => {
+              elementosInvertidosCamaraActuales.forEach((el) => {
+                el.classList.remove(
+                  "glitch-forzado-oscuro",
+                  "glitch-forzado-claro",
+                );
+              });
+              elementosInvertidosCamaraActuales = [];
+            }, duracionGlitch);
+          }
+
+          setTimeout(dispararGlitchCamara, (Math.random() * 6 + 3) * 1000);
+        };
+
+        // Inicializar el temporizador independiente de la cámara
+        setTimeout(dispararGlitchCamara, (Math.random() * 3 + 1) * 1000);
 
         let posicionX = 0;
         const velocidadTexto = 1.2;
