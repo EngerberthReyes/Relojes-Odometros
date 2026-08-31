@@ -1,0 +1,966 @@
+<!doctype html>
+<html lang="es">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>Reloj de Alto Contraste - Odómetro Completo</title>
+    <style>
+      @font-face {
+        font-family: "Perfect DOS VGA 437 Win";
+        src: url("../Fuentes/Perfect DOS VGA 437 Win.ttf") format("truetype");
+        font-weight: normal;
+        font-style: normal;
+      }
+
+      * {
+        box-sizing: border-box;
+        margin: 0;
+        padding: 0;
+      }
+
+      body {
+        font-family:
+          system-ui,
+          -apple-system,
+          BlinkMacSystemFont,
+          "Segoe UI",
+          Roboto,
+          sans-serif;
+        background-color: #121212;
+        color: #ffffff;
+        padding: 1rem;
+        display: flex;
+        flex-direction: column;
+        gap: 1.5rem;
+        min-height: 100vh;
+        position: relative;
+        overflow-x: hidden;
+      }
+
+      header {
+        display: flex;
+        flex-direction: column;
+        gap: 1rem;
+        margin-bottom: 0.5rem;
+        width: 100%;
+      }
+
+      h1 {
+        font-size: clamp(1.2rem, 3.5vw, 1.8rem);
+        margin-bottom: 0.3rem;
+        color: #f0f0f0;
+      }
+
+      p.subtitulo {
+        color: #aaaaaa;
+        font-size: clamp(0.8rem, 2vw, 1rem);
+        margin-bottom: 1rem;
+      }
+
+      .contenedor-relojes-centrales {
+        display: flex;
+        flex-direction: column;
+        align-items: center;
+        justify-content: center;
+        gap: 1.5rem;
+        width: 100%;
+        flex-grow: 1;
+      }
+
+      .escenario-carrusel {
+        position: relative;
+        width: 100%;
+        max-width: 900px;
+        height: 80px;
+        border-radius: 12px;
+        box-shadow: 0 4px 20px #00000080;
+        overflow: hidden;
+        background-color: #000000;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+      }
+
+      .carrusel-wrapper {
+        display: flex;
+        width: max-content;
+        height: 50px;
+        align-items: center;
+        white-space: nowrap;
+        position: absolute;
+        left: 0;
+        will-change: transform;
+        z-index: 10;
+      }
+
+      .caracter-estatico {
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        font-size: clamp(0.45rem, 1.6vw, 2.2rem);
+        font-weight: 400;
+        font-family:
+          "Perfect DOS VGA 437 Win",
+          system-ui,
+          -apple-system,
+          sans-serif;
+        font-variant-numeric: tabular-nums;
+        white-space: pre;
+        height: 50px;
+        line-height: 50px;
+        padding: 0 1px;
+        transition:
+          color 0.08s ease,
+          text-shadow 0.08s ease;
+      }
+
+      .digito-vga {
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        font-size: clamp(0.5rem, 1.8vw, 1.6rem);
+        font-weight: normal;
+        font-family: "Perfect DOS VGA 437 Win", monospace;
+        font-variant-numeric: tabular-nums;
+        white-space: pre;
+        height: 50px;
+        line-height: 50px;
+        padding: 0 1px;
+        transition:
+          color 0.08s ease,
+          text-shadow 0.08s ease;
+      }
+
+      .slot-odometro {
+        display: inline-block;
+        height: 50px;
+        overflow: visible;
+        vertical-align: middle;
+        position: relative;
+        width: 1.5ch;
+        text-align: center;
+        margin: 0 1px;
+        -webkit-mask-image: linear-gradient(
+          to bottom,
+          #00000000 0%,
+          #000000ff 20%,
+          #000000ff 80%,
+          #00000000 100%
+        );
+        mask-image: linear-gradient(
+          to bottom,
+          #00000000 0%,
+          #000000ff 20%,
+          #000000ff 80%,
+          #00000000 100%
+        );
+      }
+
+      .grupo-anio {
+        display: inline-flex;
+        align-items: center;
+      }
+      .grupo-anio .slot-odometro {
+        margin: 0 !important;
+        width: 1.2ch;
+      }
+
+      .slot-odometro-dia {
+        width: 4.5ch;
+      }
+
+      .riel-odometro {
+        display: flex;
+        flex-direction: column;
+        position: absolute;
+        top: 0;
+        left: 0;
+        width: 100%;
+        transition: transform 0.4s cubic-bezier(0.16, 1, 0.3, 1);
+        will-change: transform;
+      }
+
+      .riel-odometro .digito-vga {
+        height: 50px;
+        line-height: 50px;
+        width: 100%;
+        margin: 0;
+        padding: 0;
+      }
+
+      .dia-contenedor {
+        display: inline-flex;
+        align-items: center;
+        justify-content: center;
+        margin: 0 0.2rem;
+      }
+
+      .escenario-esquina {
+        position: relative;
+        padding: 6px 10px;
+        border-radius: 8px;
+        box-shadow: 0 4px 15px #00000080;
+        overflow: hidden;
+        background-color: #000000;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        max-width: 100%;
+      }
+
+      .escenario-esquina .carrusel-wrapper {
+        position: relative;
+        justify-content: center;
+        height: 50px;
+        display: flex;
+        align-items: center;
+        width: max-content;
+        flex-direction: row;
+      }
+
+      .texto-invertido-oscuro {
+        color: #000000 !important;
+        text-shadow:
+          -1px -1px 0 #ffffff,
+          1px -1px 0 #ffffff,
+          -1px 1px 0 #ffffff,
+          1px 1px 0 #ffffff;
+      }
+
+      .texto-invertido-claro {
+        color: #ffffff !important;
+        text-shadow:
+          -1px -1px 0 #000000,
+          1px -1px 0 #000000,
+          -1px 1px 0 #000000,
+          1px 1px 0 #000000;
+      }
+
+      .glitch-forzado-oscuro {
+        color: #000000 !important;
+        text-shadow:
+          -1px -1px 0 #ffffff,
+          1px -1px 0 #ffffff,
+          -1px 1px 0 #ffffff,
+          1px 1px 0 #ffffff;
+      }
+
+      .glitch-forzado-claro {
+        color: #ffffff !important;
+        text-shadow:
+          -1px -1px 0 #000000,
+          1px -1px 0 #000000,
+          -1px 1px 0 #000000,
+          1px 1px 0 #000000;
+      }
+
+      .btn-formato {
+        align-self: flex-start;
+        padding: 0.5rem 1rem;
+        background-color: #000000;
+        color: #ffffff;
+        border: 2px solid #555555;
+        border-radius: 6px;
+        font-weight: 600;
+        cursor: pointer;
+        font-size: 0.9rem;
+        transition:
+          background 0.2s,
+          border-color 0.2s;
+      }
+
+      .btn-formato:hover {
+        background-color: #444444;
+        border-color: #00ffcc;
+      }
+
+      #contenedor-esquina-fijo {
+        position: relative;
+        width: 100%;
+        display: flex;
+        justify-content: flex-end;
+        z-index: 999;
+      }
+
+      #contenedor-esquina-inferior-izquierdo {
+        position: fixed;
+        bottom: 0.8rem;
+        left: 0.8rem;
+        z-index: 999;
+      }
+
+      #contenedor-flotante-camara {
+        position: relative;
+        font-family: "Perfect DOS VGA 437 Win", system-ui, sans-serif;
+        font-weight: 700;
+        font-size: clamp(0.8rem, 2.5vw, 1.6rem);
+        padding: 0.6rem 1rem;
+        white-space: nowrap;
+        border-radius: 8px;
+        box-shadow: 0 4px 15px #00000080;
+        background-color: #000000;
+        display: flex;
+        align-items: center;
+      }
+
+      .header-seccion-texto {
+        text-align: left;
+        width: 100%;
+      }
+
+      .contenedor-centro-flex {
+        display: flex;
+        justify-content: center;
+        align-items: center;
+      }
+
+      .carrusel-centro-ajuste {
+        position: relative;
+        left: auto !important;
+      }
+
+      @media (min-width: 768px) {
+        body {
+          padding: 2rem;
+        }
+
+        .carrusel-wrapper {
+          height: 70px;
+        }
+
+        .caracter-estatico,
+        .digito-vga {
+          height: 70px;
+          line-height: 70px;
+          font-size: clamp(1.1rem, 3.5vw, 1.6rem);
+        }
+
+        .slot-odometro {
+          height: 70px;
+          margin: 0 2px;
+          width: 2ch;
+        }
+
+        .grupo-anio .slot-odometro {
+          width: 1.2ch;
+          margin: 0 !important;
+        }
+
+        .slot-odometro-dia {
+          width: 5.5ch;
+        }
+
+        .riel-odometro .digito-vga {
+          height: 70px;
+          line-height: 70px;
+        }
+
+        .dia-contenedor {
+          margin: 0 0.5rem;
+        }
+
+        .escenario-esquina {
+          padding: 0 1.5rem;
+          width: max-content;
+          align-self: flex-end;
+        }
+
+        #contenedor-esquina-fijo {
+          position: fixed;
+          top: 0.8rem;
+          right: 0.8rem;
+          width: auto;
+        }
+      }
+    </style>
+  </head>
+  <body>
+    <section id="contenedor-esquina-fijo">
+      <section class="escenario-esquina">
+        <section class="carrusel-wrapper" id="carrusel-esquina"></section>
+      </section>
+    </section>
+
+    <section id="contenedor-esquina-inferior-izquierdo">
+      <section id="contenedor-flotante-camara" class="caracter-estatico year">
+        <span class="grupo-anio">
+          <span
+            class="slot-odometro slot-letra-odometro"
+            data-chars="0123456789"
+          >
+            <span class="riel-odometro">
+              <span class="digito-vga">0</span><span class="digito-vga">1</span
+              ><span class="digito-vga">2</span><span class="digito-vga">3</span
+              ><span class="digito-vga">4</span><span class="digito-vga">5</span
+              ><span class="digito-vga">6</span><span class="digito-vga">7</span
+              ><span class="digito-vga">8</span
+              ><span class="digito-vga">9</span>
+            </span>
+          </span>
+          <span
+            class="slot-odometro slot-letra-odometro"
+            data-chars="0123456789"
+          >
+            <span class="riel-odometro">
+              <span class="digito-vga">0</span><span class="digito-vga">1</span
+              ><span class="digito-vga">2</span><span class="digito-vga">3</span
+              ><span class="digito-vga">4</span><span class="digito-vga">5</span
+              ><span class="digito-vga">6</span><span class="digito-vga">7</span
+              ><span class="digito-vga">8</span
+              ><span class="digito-vga">9</span>
+            </span>
+          </span>
+          <span
+            class="slot-odometro slot-letra-odometro"
+            data-chars="0123456789"
+          >
+            <span class="riel-odometro">
+              <span class="digito-vga">0</span><span class="digito-vga">1</span
+              ><span class="digito-vga">2</span><span class="digito-vga">3</span
+              ><span class="digito-vga">4</span><span class="digito-vga">5</span
+              ><span class="digito-vga">6</span><span class="digito-vga">7</span
+              ><span class="digito-vga">8</span
+              ><span class="digito-vga">9</span>
+            </span>
+          </span>
+          <span
+            class="slot-odometro slot-letra-odometro"
+            data-chars="0123456789"
+          >
+            <span class="riel-odometro">
+              <span class="digito-vga">0</span><span class="digito-vga">1</span
+              ><span class="digito-vga">2</span><span class="digito-vga">3</span
+              ><span class="digito-vga">4</span><span class="digito-vga">5</span
+              ><span class="digito-vga">6</span><span class="digito-vga">7</span
+              ><span class="digito-vga">8</span
+              ><span class="digito-vga">9</span>
+            </span>
+          </span>
+        </span>
+      </section>
+    </section>
+
+    <header>
+      <section class="header-seccion-texto">
+        <h1>Reloj Infinito de Alto Contraste</h1>
+        <p class="subtitulo">
+          Odómetro integral con desbordamiento visible y tipografía Perfect DOS
+          VGA 437.
+        </p>
+        <button class="btn-formato" id="toggle-formato">
+          Cambiar a formato 12 Horas
+        </button>
+      </section>
+    </header>
+
+    <section class="contenedor-relojes-centrales">
+      <section
+        class="escenario-carrusel contenedor-centro-flex"
+        id="contenedor-centro"
+      >
+        <section
+          class="carrusel-wrapper carrusel-centro-ajuste"
+          id="carrusel-centro"
+        ></section>
+      </section>
+
+      <section class="escenario-carrusel" id="contenedor">
+        <section class="carrusel-wrapper" id="carrusel"></section>
+      </section>
+    </section>
+
+    <script>
+      document.addEventListener("DOMContentLoaded", () => {
+        const contenedor = document.getElementById("contenedor");
+        const carrusel = document.getElementById("carrusel");
+
+        const carruselEsquina = document.getElementById("carrusel-esquina");
+        const contenedorEsquina = document
+          .getElementById("contenedor-esquina-fijo")
+          .querySelector(".escenario-esquina");
+
+        const carruselCentro = document.getElementById("carrusel-centro");
+        const escenarioCentro = document.getElementById("contenedor-centro");
+
+        const camara = document.getElementById("contenedor-flotante-camara");
+        const btnFormato = document.getElementById("toggle-formato");
+
+        let formato12Horas = false;
+        const diasSemana = ["Dom", "Lun", "Mar", "Mié", "Jue", "Vie", "Sáb"];
+
+        let slotsDinamicos = [];
+        let slotsEsquina = [];
+        let slotsCentro = [];
+        let slotsCamara = [];
+        let todosLosElementosVisuales = [];
+        let elementosGlitchables = [];
+
+        const obtenerAlturaSlot = () => {
+          return window.innerWidth >= 768 ? 70 : 50;
+        };
+
+        const obtenerValoresReloj = () => {
+          const ahora = new Date();
+          const dd = String(ahora.getDate()).padStart(2, "0");
+          const mm = String(ahora.getMonth() + 1).padStart(2, "0");
+          const yyyy = String(ahora.getFullYear());
+          const diaNombre = diasSemana[ahora.getDay()];
+
+          let horas = ahora.getHours();
+          const minutos = String(ahora.getMinutes()).padStart(2, "0");
+          const segundos = String(ahora.getSeconds()).padStart(2, "0");
+          let sufijo = "";
+
+          if (formato12Horas) {
+            sufijo = horas >= 12 ? " PM" : " AM";
+            horas = horas % 12;
+            horas = horas ? horas : 12;
+          }
+          const horaString = String(horas).padStart(2, "0");
+
+          return {
+            dd,
+            mm,
+            yyyy,
+            diaNombre,
+            horaString,
+            minutos,
+            segundos,
+            sufijo,
+          };
+        };
+
+        const construirOdometroPersonalizado = (
+          elementoCarrusel,
+          incluirPunto = true,
+          alturaSlot = 70,
+          listaSlotsDestino,
+        ) => {
+          elementoCarrusel.innerHTML = "";
+          listaSlotsDestino.length = 0;
+
+          const v = obtenerValoresReloj();
+          const partes = [
+            { tipo: "numero", val: v.dd },
+            { tipo: "texto", val: "-" },
+            { tipo: "numero", val: v.mm },
+            { tipo: "texto", val: "-" },
+            { tipo: "numero", val: v.yyyy },
+            { tipo: "texto", val: " " },
+            { tipo: "diaOdometroConjunto", val: v.diaNombre },
+            { tipo: "texto", val: " " },
+            { tipo: "numero", val: v.horaString },
+            { tipo: "texto", val: ":" },
+            { tipo: "numero", val: v.minutos },
+            { tipo: "texto", val: ":" },
+            { tipo: "numero", val: v.segundos },
+            ...(v.sufijo
+              ? [
+                  { tipo: "texto", val: " " },
+                  { tipo: "texto", val: v.sufijo },
+                ]
+              : []),
+            ...(incluirPunto
+              ? [
+                  { tipo: "texto", val: " " },
+                  { tipo: "texto", val: "•" },
+                  { tipo: "texto", val: " " },
+                ]
+              : []),
+          ];
+
+          let indiceStringGlobal = 0;
+
+          partes.forEach((parte) => {
+            if (parte.tipo === "diaOdometroConjunto") {
+              const secDia = document.createElement("section");
+              secDia.classList.add("dia-contenedor");
+
+              const slot = document.createElement("section");
+              slot.classList.add("slot-odometro", "slot-odometro-dia");
+              slot.style.height = `${alturaSlot}px`;
+
+              const riel = document.createElement("section");
+              riel.classList.add("riel-odometro");
+
+              diasSemana.forEach((dia) => {
+                const spanDia = document.createElement("span");
+                spanDia.textContent = dia;
+                spanDia.classList.add("digito-vga");
+                spanDia.style.height = `${alturaSlot}px`;
+                spanDia.style.lineHeight = `${alturaSlot}px`;
+                riel.appendChild(spanDia);
+              });
+
+              slot.appendChild(riel);
+              secDia.appendChild(slot);
+              elementoCarrusel.appendChild(secDia);
+
+              listaSlotsDestino.push({
+                posicionString: -1,
+                tipoPersonalizado: "diaConjunto",
+                rielElement: riel,
+                valorActual: -1,
+                altura: alturaSlot,
+              });
+              indiceStringGlobal += parte.val.length;
+            } else if (parte.tipo === "numero") {
+              for (let i = 0; i < parte.val.length; i++) {
+                const char = parte.val[i];
+                const slot = document.createElement("section");
+                slot.classList.add("slot-odometro");
+                slot.style.height = `${alturaSlot}px`;
+
+                const riel = document.createElement("section");
+                riel.classList.add("riel-odometro");
+
+                for (let n = 0; n <= 9; n++) {
+                  const spanNum = document.createElement("span");
+                  spanNum.textContent = n;
+                  spanNum.classList.add("digito-vga");
+                  spanNum.style.height = `${alturaSlot}px`;
+                  spanNum.style.lineHeight = `${alturaSlot}px`;
+                  riel.appendChild(spanNum);
+                }
+
+                slot.appendChild(riel);
+                elementoCarrusel.appendChild(slot);
+
+                listaSlotsDestino.push({
+                  posicionString: indiceStringGlobal,
+                  rielElement: riel,
+                  valorActual: -1,
+                  altura: alturaSlot,
+                });
+                indiceStringGlobal++;
+              }
+            } else {
+              for (let i = 0; i < parte.val.length; i++) {
+                const char = parte.val[i];
+                const span = document.createElement("span");
+                span.textContent = char;
+                if (/[0-9a-zA-ZáéíóúÁÉÍÓÚÑñ]/.test(char)) {
+                  span.classList.add("digito-vga");
+                } else {
+                  span.classList.add("caracter-estatico");
+                }
+                elementoCarrusel.appendChild(span);
+                indiceStringGlobal++;
+              }
+            }
+          });
+        };
+
+        const obtenerStringRelojPlano = (incluirPunto = true) => {
+          const v = obtenerValoresReloj();
+          const base = `${v.dd}-${v.mm}-${v.yyyy} ${v.diaNombre} ${v.horaString}:${v.minutos}:${v.segundos}${v.sufijo ? " " + v.sufijo : ""}`;
+          return incluirPunto ? `${base} • ` : base;
+        };
+
+        const construirEstructuraDOM = () => {
+          carrusel.innerHTML = "";
+          slotsDinamicos = [];
+
+          const alturaActual = obtenerAlturaSlot();
+          const cadenaMuestra = obtenerStringRelojPlano(true);
+          const fragmentoPrincipal = document.createDocumentFragment();
+
+          for (let r = 0; r < 3; r++) {
+            const tempSec = document.createElement("section");
+            const listaAux = [];
+            construirOdometroPersonalizado(
+              tempSec,
+              true,
+              alturaActual,
+              listaAux,
+            );
+
+            const longitudBloqueUnico = cadenaMuestra.length;
+            listaAux.forEach((slot) => {
+              slotsDinamicos.push({
+                posicionString:
+                  slot.posicionString !== -1
+                    ? slot.posicionString + r * longitudBloqueUnico
+                    : -1,
+                tipoPersonalizado: slot.tipoPersonalizado,
+                rielElement: slot.rielElement,
+                valorActual: -1,
+                altura: alturaActual,
+              });
+            });
+
+            while (tempSec.firstChild) {
+              fragmentoPrincipal.appendChild(tempSec.firstChild);
+            }
+          }
+          carrusel.appendChild(fragmentoPrincipal);
+
+          construirOdometroPersonalizado(
+            carruselEsquina,
+            false,
+            alturaActual,
+            slotsEsquina,
+          );
+          construirOdometroPersonalizado(
+            carruselCentro,
+            false,
+            alturaActual,
+            slotsCentro,
+          );
+
+          slotsCamara.length = 0;
+          const slotsCamaraDom = camara.querySelectorAll(
+            ".slot-letra-odometro",
+          );
+          const vInit = obtenerValoresReloj();
+
+          slotsCamaraDom.forEach((slot, index) => {
+            const riel = slot.querySelector(".riel-odometro");
+            slot.style.height = `${alturaActual}px`;
+            riel.querySelectorAll(".digito-vga").forEach((span) => {
+              span.style.height = `${alturaActual}px`;
+              span.style.lineHeight = `${alturaActual}px`;
+            });
+            slotsCamara.push({
+              rielElement: riel,
+              indiceDigito: parseInt(vInit.yyyy[index], 10),
+              valorActual: -1,
+              altura: alturaActual,
+            });
+          });
+
+          todosLosElementosVisuales = document.querySelectorAll(
+            ".caracter-estatico, .digito-vga",
+          );
+
+          elementosGlitchables = [];
+          todosLosElementosVisuales.forEach((el) => {
+            if (!el.closest(".riel-odometro")) {
+              elementosGlitchables.push([el]);
+            }
+          });
+
+          document.querySelectorAll(".riel-odometro").forEach((riel) => {
+            elementosGlitchables.push(
+              Array.from(riel.querySelectorAll(".digito-vga")),
+            );
+          });
+
+          actualizarValoresOdometro(true);
+        };
+
+        const actualizarRieles = (listaSlots, cadenaActual) => {
+          const v = obtenerValoresReloj();
+          listaSlots.forEach((slot) => {
+            if (slot.tipoPersonalizado === "diaConjunto") {
+              const nuevoValor = diasSemana.indexOf(v.diaNombre);
+              if (slot.valorActual !== nuevoValor && nuevoValor !== -1) {
+                slot.valorActual = nuevoValor;
+                slot.rielElement.style.transform = `translateY(-${nuevoValor * slot.altura}px)`;
+              }
+            } else {
+              const char = cadenaActual[slot.posicionString];
+              if (char !== undefined) {
+                const nuevoValor = /\d/.test(char) ? parseInt(char, 10) : 0;
+                if (slot.valorActual !== nuevoValor) {
+                  slot.valorActual = nuevoValor;
+                  slot.rielElement.style.transform = `translateY(-${nuevoValor * slot.altura}px)`;
+                }
+              }
+            }
+          });
+        };
+
+        const actualizarValoresOdometro = (forzar = false) => {
+          let cadenaTriple = "";
+          for (let r = 0; r < 3; r++) {
+            cadenaTriple += obtenerStringRelojPlano(true);
+          }
+          const cadenaSimple = obtenerStringRelojPlano(false);
+
+          if (forzar) {
+            slotsDinamicos.forEach((slot) => {
+              if (slot.tipoPersonalizado === "diaConjunto") {
+                const v = obtenerValoresReloj();
+                slot.valorActual = diasSemana.indexOf(v.diaNombre);
+              } else {
+                slot.valorActual = parseInt(
+                  cadenaTriple[slot.posicionString],
+                  10,
+                );
+              }
+              slot.rielElement.style.transform = `translateY(-${slot.valorActual * slot.altura}px)`;
+            });
+
+            [slotsEsquina, slotsCentro].forEach((lista) => {
+              lista.forEach((slot) => {
+                if (slot.tipoPersonalizado === "diaConjunto") {
+                  const v = obtenerValoresReloj();
+                  slot.valorActual = diasSemana.indexOf(v.diaNombre);
+                } else {
+                  const char = cadenaSimple[slot.posicionString];
+                  if (char !== undefined && /\d/.test(char)) {
+                    slot.valorActual = parseInt(char, 10);
+                  }
+                }
+                slot.rielElement.style.transform = `translateY(-${slot.valorActual * slot.altura}px)`;
+              });
+            });
+
+            slotsCamara.forEach((slot, index) => {
+              const v = obtenerValoresReloj();
+              slot.valorActual = parseInt(v.yyyy[index], 10);
+              slot.rielElement.style.transform = `translateY(-${slot.valorActual * slot.altura}px)`;
+            });
+          } else {
+            actualizarRieles(slotsDinamicos, cadenaTriple);
+            actualizarRieles(slotsEsquina, cadenaSimple);
+            actualizarRieles(slotsCentro, cadenaSimple);
+
+            slotsCamara.forEach((slot, index) => {
+              const v = obtenerValoresReloj();
+              const nuevoValor = parseInt(v.yyyy[index], 10);
+              if (slot.valorActual !== nuevoValor) {
+                slot.valorActual = nuevoValor;
+                slot.rielElement.style.transform = `translateY(-${nuevoValor * slot.altura}px)`;
+              }
+            });
+          }
+        };
+
+        btnFormato.addEventListener("click", () => {
+          formato12Horas = !formato12Horas;
+          btnFormato.textContent = formato12Horas
+            ? "Cambiar a formato 24 Horas"
+            : "Cambiar a formato 12 Horas";
+          construirEstructuraDOM();
+        });
+
+        let resizeTimer;
+        window.addEventListener("resize", () => {
+          clearTimeout(resizeTimer);
+          resizeTimer = setTimeout(() => {
+            construirEstructuraDOM();
+          }, 250);
+        });
+
+        construirEstructuraDOM();
+
+        let elementosInvertidosActuales = [];
+
+        const dispararGlitchAleatorio = () => {
+          elementosInvertidosActuales.forEach((el) => {
+            el.classList.remove(
+              "glitch-forzado-oscuro",
+              "glitch-forzado-claro",
+            );
+          });
+          elementosInvertidosActuales = [];
+
+          if (elementosGlitchables.length > 0) {
+            const cantidadAleatoria = Math.floor(Math.random() * 10) + 3;
+            const elementosCopia = Array.from(elementosGlitchables);
+
+            for (
+              let i = 0;
+              i < Math.min(cantidadAleatoria, elementosCopia.length);
+              i++
+            ) {
+              const indiceAleatorio = Math.floor(
+                Math.random() * elementosCopia.length,
+              );
+              const grupoElegido = elementosCopia.splice(indiceAleatorio, 1)[0];
+              const elementoDeReferencia = grupoElegido[0];
+
+              let claseAAgregar = "";
+              if (
+                elementoDeReferencia.classList.contains(
+                  "texto-invertido-oscuro",
+                )
+              ) {
+                claseAAgregar = "glitch-forzado-claro";
+              } else if (
+                elementoDeReferencia.classList.contains("texto-invertido-claro")
+              ) {
+                claseAAgregar = "glitch-forzado-oscuro";
+              }
+
+              if (claseAAgregar) {
+                grupoElegido.forEach((el) => {
+                  el.classList.add(claseAAgregar);
+                  elementosInvertidosActuales.push(el);
+                });
+              }
+            }
+
+            const duracionGlitch = (Math.random() * 1 + 0.5) * 1000;
+            setTimeout(() => {
+              elementosInvertidosActuales.forEach((el) => {
+                el.classList.remove(
+                  "glitch-forzado-oscuro",
+                  "glitch-forzado-claro",
+                );
+              });
+              elementosInvertidosActuales = [];
+            }, duracionGlitch);
+          }
+
+          setTimeout(dispararGlitchAleatorio, (Math.random() * 5 + 2) * 1000);
+        };
+
+        setTimeout(dispararGlitchAleatorio, (Math.random() * 2 + 1) * 1000);
+
+        let posicionX = 0;
+        const velocidadTexto = 1.2;
+        let tiempoFondo = 0;
+        const velocidadFondo = 0.0009;
+
+        const ejecutarMotor = () => {
+          actualizarValoresOdometro();
+
+          const anchoBloqueOriginal = carrusel.scrollWidth / 3;
+
+          posicionX -= velocidadTexto;
+          if (Math.abs(posicionX) >= anchoBloqueOriginal) {
+            posicionX = 0;
+          }
+          carrusel.style.transform = `translate3d(${posicionX}px, 0, 0)`;
+
+          tiempoFondo += velocidadFondo;
+          let factor = (Math.cos(tiempoFondo) + 1) / 2;
+          let factorAplanado =
+            Math.pow(factor, 3) * 3 - Math.pow(factor, 2) * 2;
+          factorAplanado = Math.max(0, Math.min(1, factorAplanado));
+
+          const colorValor = Math.floor(factorAplanado * 255);
+          const hex = colorValor.toString(16).padStart(2, "0");
+          const colorHexFinal = `#${hex}${hex}${hex}`;
+
+          contenedor.style.backgroundColor = colorHexFinal;
+          contenedorEsquina.style.backgroundColor = colorHexFinal;
+          escenarioCentro.style.backgroundColor = colorHexFinal;
+          camara.style.backgroundColor = colorHexFinal;
+
+          const esOscuro = colorValor < 128;
+          todosLosElementosVisuales.forEach((el) => {
+            if (esOscuro) {
+              if (!el.classList.contains("texto-invertido-oscuro")) {
+                el.classList.remove("texto-invertido-claro");
+                el.classList.add("texto-invertido-oscuro");
+              }
+            } else {
+              if (!el.classList.contains("texto-invertido-claro")) {
+                el.classList.remove("texto-invertido-oscuro");
+                el.classList.add("texto-invertido-claro");
+              }
+            }
+          });
+
+          requestAnimationFrame(ejecutarMotor);
+        };
+
+        requestAnimationFrame(ejecutarMotor);
+      });
+    </script>
+  </body>
+</html>
