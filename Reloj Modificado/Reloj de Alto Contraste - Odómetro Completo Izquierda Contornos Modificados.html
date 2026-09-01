@@ -278,7 +278,7 @@
         position: relative;
         width: 100%;
         display: flex;
-        justify-content: flex-end;
+        justify-content: flex-start;
         z-index: 999;
       }
 
@@ -918,7 +918,7 @@
           elementosInvertidosCamaraActuales = [];
 
           if (elementosGlitchablesCamara.length > 0) {
-            const cantidadAleatoria = Math.floor(Math.random() * 2) + 1; // Menos dígitos simultáneos si prefieres
+            const cantidadAleatoria = Math.floor(Math.random() * 2) + 1;
             const elementosCopia = Array.from(elementosGlitchablesCamara);
 
             for (
