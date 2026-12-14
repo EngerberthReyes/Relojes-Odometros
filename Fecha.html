@@ -1,0 +1,396 @@
+<!doctype html>
+<html lang="es">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>CCTV - Camera 01</title>
+    <style>
+      @font-face {
+        font-family: "Perfect DOS VGA 437 Win";
+        src: url("../Fuentes/Perfect DOS VGA 437 Win.ttf") format("truetype");
+      }
+      * {
+        box-sizing: border-box;
+        margin: 0;
+        padding: 0;
+      }
+      body {
+        background: #888;
+        overflow: hidden;
+      }
+      video {
+        position: fixed;
+        inset: 0;
+        width: 100%;
+        height: 100%;
+        object-fit: cover;
+        z-index: 1;
+      }
+      .cctv-text {
+        position: fixed;
+        font-family: "Perfect DOS VGA 437 Win", "Courier New", monospace;
+        font-size: clamp(1.2rem, 2.5vw, 2rem);
+        font-variant-numeric: tabular-nums;
+        white-space: pre;
+        color: #fff;
+        z-index: 10;
+        user-select: none;
+        display: flex;
+        align-items: center;
+        height: 44px;
+      }
+      #reloj-cctv {
+        top: 25px;
+        right: 30px;
+        cursor: pointer;
+      }
+      #camara-cctv {
+        bottom: 25px;
+        left: 30px;
+      }
+      .caracter-cctv {
+        display: inline-flex;
+        align-items: center;
+        justify-content: center;
+        height: 44px;
+        line-height: 44px;
+        transition: color 0.08s ease;
+      }
+      .slot-odometro {
+        display: inline-block;
+        height: 44px;
+        overflow: hidden;
+        position: relative;
+        width: 1.15ch;
+        text-align: center;
+        -webkit-mask-image: linear-gradient(
+          to bottom,
+          transparent 0%,
+          #000 18%,
+          #000 82%,
+          transparent 100%
+        );
+        mask-image: linear-gradient(
+          to bottom,
+          transparent 0%,
+          #000 18%,
+          #000 82%,
+          transparent 100%
+        );
+      }
+      .slot-odometro-dia {
+        width: 3.4ch;
+        margin: 0 0.5ch;
+      }
+      .slot-odometro-ampm {
+        width: 2.4ch;
+        margin-left: 0.8ch;
+      }
+      .riel-odometro {
+        display: flex;
+        flex-direction: column;
+        position: absolute;
+        top: 0;
+        left: 0;
+        width: 100%;
+        transition: transform 0.4s cubic-bezier(0.16, 1, 0.3, 1);
+        will-change: transform;
+      }
+      .riel-odometro .caracter-cctv {
+        width: 100%;
+      }
+      #estado {
+        position: fixed;
+        top: 10px;
+        left: 10px;
+        z-index: 99;
+        background: #fff;
+        color: #000;
+        font: 14px monospace;
+        padding: 6px 10px;
+        border-radius: 4px;
+      }
+    </style>
+  </head>
+  <body>
+    <video id="video" src="Mimic.mp4" autoplay loop playsinline></video>
+    <section
+      id="reloj-cctv"
+      class="cctv-text"
+      title="Clic para cambiar 12h / 24h"
+    ></section>
+    <section id="camara-cctv" class="cctv-text"></section>
+    <section id="estado">Cargando...</section>
+
+    <script>
+      const video = document.getElementById("video");
+      const estado = document.getElementById("estado");
+      const relojEl = document.getElementById("reloj-cctv");
+      const camaraEl = document.getElementById("camara-cctv");
+      const ALTURA_SLOT = 44;
+      const diasSemana = ["Dom", "Lun", "Mar", "Mié", "Jue", "Vie", "Sáb"];
+
+      // Formato de hora: false = 24h, true = 12h con AM/PM
+      let formato12 = false;
+      try {
+        formato12 = localStorage.getItem("cctv-formato12") === "1";
+      } catch (e) {}
+
+      function crearSlot(valores, claseExtra = "") {
+        const slot = document.createElement("span");
+        slot.className = ("slot-odometro " + claseExtra).trim();
+        const riel = document.createElement("span");
+        riel.className = "riel-odometro";
+        valores.forEach((val) => {
+          const item = document.createElement("span");
+          item.className = "caracter-cctv";
+          item.textContent = val;
+          riel.appendChild(item);
+        });
+        slot.appendChild(riel);
+        return { slot, riel, valores };
+      }
+
+      function crearSep(t) {
+        const s = document.createElement("span");
+        s.className = "caracter-cctv";
+        s.textContent = t;
+        return s;
+      }
+
+      const d09 = ["0", "1", "2", "3", "4", "5", "6", "7", "8", "9"];
+      const slots = {
+        d1: crearSlot(["0", "1", "2", "3"]),
+        d2: crearSlot(d09),
+        m1: crearSlot(["0", "1"]),
+        m2: crearSlot(d09),
+        a1: crearSlot(d09),
+        a2: crearSlot(d09),
+        a3: crearSlot(d09),
+        a4: crearSlot(d09),
+        dia: crearSlot(diasSemana, "slot-odometro-dia"),
+        h1: crearSlot(["0", "1", "2"]),
+        h2: crearSlot(d09),
+        min1: crearSlot(["0", "1", "2", "3", "4", "5"]),
+        min2: crearSlot(d09),
+        s1: crearSlot(["0", "1", "2", "3", "4", "5"]),
+        s2: crearSlot(d09),
+        ampm: crearSlot(["AM", "PM"], "slot-odometro-ampm"),
+      };
+
+      const slotsAnioInferior = {
+        a1: crearSlot(d09),
+        a2: crearSlot(d09),
+        a3: crearSlot(d09),
+        a4: crearSlot(d09),
+      };
+
+      relojEl.append(
+        slots.d1.slot,
+        slots.d2.slot,
+        crearSep("-"),
+        slots.m1.slot,
+        slots.m2.slot,
+        crearSep("-"),
+        slots.a1.slot,
+        slots.a2.slot,
+        slots.a3.slot,
+        slots.a4.slot,
+        slots.dia.slot,
+        slots.h1.slot,
+        slots.h2.slot,
+        crearSep(":"),
+        slots.min1.slot,
+        slots.min2.slot,
+        crearSep(":"),
+        slots.s1.slot,
+        slots.s2.slot,
+        slots.ampm.slot,
+      );
+
+      camaraEl.append(
+        slotsAnioInferior.a1.slot,
+        slotsAnioInferior.a2.slot,
+        slotsAnioInferior.a3.slot,
+        slotsAnioInferior.a4.slot,
+      );
+
+      function aplicarVisibilidadAmPm() {
+        slots.ampm.slot.style.display = formato12 ? "inline-block" : "none";
+      }
+      aplicarVisibilidadAmPm();
+
+      function moverRiel(s, val) {
+        const idx = s.valores.indexOf(String(val));
+        if (idx !== -1) {
+          s.riel.style.transform = `translateY(-${idx * ALTURA_SLOT}px)`;
+        }
+      }
+
+      function actualizarReloj() {
+        const a = new Date();
+        const d = String(a.getDate()).padStart(2, "0");
+        const m = String(a.getMonth() + 1).padStart(2, "0");
+        const y = String(a.getFullYear());
+        const horas24 = a.getHours();
+        const horaMostrada = formato12 ? horas24 % 12 || 12 : horas24;
+        const h = String(horaMostrada).padStart(2, "0");
+        const min = String(a.getMinutes()).padStart(2, "0");
+        const seg = String(a.getSeconds()).padStart(2, "0");
+
+        moverRiel(slots.d1, d[0]);
+        moverRiel(slots.d2, d[1]);
+        moverRiel(slots.m1, m[0]);
+        moverRiel(slots.m2, m[1]);
+        moverRiel(slots.a1, y[0]);
+        moverRiel(slots.a2, y[1]);
+        moverRiel(slots.a3, y[2]);
+        moverRiel(slots.a4, y[3]);
+
+        moverRiel(slotsAnioInferior.a1, y[0]);
+        moverRiel(slotsAnioInferior.a2, y[1]);
+        moverRiel(slotsAnioInferior.a3, y[2]);
+        moverRiel(slotsAnioInferior.a4, y[3]);
+
+        moverRiel(slots.dia, diasSemana[a.getDay()]);
+        moverRiel(slots.h1, h[0]);
+        moverRiel(slots.h2, h[1]);
+        moverRiel(slots.min1, min[0]);
+        moverRiel(slots.min2, min[1]);
+        moverRiel(slots.s1, seg[0]);
+        moverRiel(slots.s2, seg[1]);
+        moverRiel(slots.ampm, horas24 < 12 ? "AM" : "PM");
+      }
+
+      function establecerFormato(usarFormato12) {
+        if (formato12 === usarFormato12) return;
+        formato12 = usarFormato12;
+        try {
+          localStorage.setItem("cctv-formato12", formato12 ? "1" : "0");
+        } catch (e) {}
+        aplicarVisibilidadAmPm();
+        actualizarReloj();
+      }
+
+      // Alternar 12h / 24h al hacer clic manual en el reloj
+      relojEl.addEventListener("click", () => {
+        establecerFormato(!formato12);
+      });
+
+      // Alternar al cruzar la mitad del video hacia atrás (de segunda mitad a primera)
+      let enSegundaMitad = false;
+      video.addEventListener("timeupdate", () => {
+        if (!video.duration) return;
+        const pasoLaMitad = video.currentTime >= video.duration / 2;
+        if (enSegundaMitad && !pasoLaMitad) {
+          establecerFormato(!formato12);
+        }
+        enSegundaMitad = pasoLaMitad;
+      });
+
+      actualizarReloj();
+      setInterval(actualizarReloj, 1000);
+
+      let hayErrorGrave = false;
+      function mostrarError(msg) {
+        hayErrorGrave = true;
+        estado.style.display = "block";
+        estado.style.background = "#ffdddd";
+        estado.style.color = "#900";
+        estado.textContent = msg;
+      }
+
+      if (location.protocol === "file:") {
+        mostrarError(
+          "ERROR: Abriste el archivo directo (file://). Usa Live Server.",
+        );
+      }
+      video.addEventListener("error", () => {
+        mostrarError("ERROR: No se pudo cargar el video (Mimic.mp4).");
+      });
+
+      function intentarPlay() {
+        video
+          .play()
+          .then(() => {
+            if (!hayErrorGrave) estado.style.display = "none";
+          })
+          .catch(() => {
+            if (hayErrorGrave) return;
+            estado.textContent =
+              "Haz clic o toca la página para iniciar el video.";
+            const arrancar = () => {
+              video.play().catch(() => {});
+              if (!hayErrorGrave) estado.style.display = "none";
+            };
+            addEventListener("click", arrancar, { once: true });
+            addEventListener("touchstart", arrancar, { once: true });
+          });
+      }
+
+      if (video.readyState >= 2) intentarPlay();
+      else video.addEventListener("canplay", intentarPlay, { once: true });
+
+      const k = 0.25;
+      const canvas = document.createElement("canvas");
+      const ctx = canvas.getContext("2d", { willReadFrequently: true });
+
+      function actualizar() {
+        if (!hayErrorGrave && video.readyState >= 2 && video.videoWidth) {
+          const todosLosCaracteres =
+            document.querySelectorAll(".caracter-cctv");
+          const W = innerWidth;
+          const H = innerHeight;
+          const cw = Math.round(W * k);
+          const ch = Math.round(H * k);
+          if (canvas.width !== cw || canvas.height !== ch) {
+            canvas.width = cw;
+            canvas.height = ch;
+          }
+
+          const s = Math.max(W / video.videoWidth, H / video.videoHeight);
+          const w = video.videoWidth * s;
+          const h = video.videoHeight * s;
+          ctx.drawImage(
+            video,
+            ((W - w) / 2) * k,
+            ((H - h) / 2) * k,
+            w * k,
+            h * k,
+          );
+
+          todosLosCaracteres.forEach((letra) => {
+            const r = letra.getBoundingClientRect();
+            if (r.width === 0 || r.bottom < 0 || r.top > H) return;
+            const x1 = Math.max(0, Math.floor(r.left * k));
+            const y1 = Math.max(0, Math.floor(r.top * k));
+            const x2 = Math.min(cw, Math.ceil(r.right * k));
+            const y2 = Math.min(ch, Math.ceil(r.bottom * k));
+            if (x2 <= x1 || y2 <= y1) return;
+
+            let datos;
+            try {
+              datos = ctx.getImageData(x1, y1, x2 - x1, y2 - y1).data;
+            } catch (e) {
+              mostrarError(
+                "ERROR: Canvas bloqueado por CORS. Usa http://localhost",
+              );
+              return;
+            }
+
+            let suma = 0;
+            for (let i = 0; i < datos.length; i += 4) {
+              suma +=
+                (datos[i] * 299 + datos[i + 1] * 587 + datos[i + 2] * 114) /
+                1000;
+            }
+            letra.style.color =
+              suma / (datos.length / 4) > 128 ? "#000" : "#fff";
+          });
+        }
+        requestAnimationFrame(actualizar);
+      }
+      actualizar();
+    </script>
+  </body>
+</html>
