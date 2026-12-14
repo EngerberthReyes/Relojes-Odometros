@@ -117,7 +117,7 @@
     <section
       id="reloj-cctv"
       class="cctv-text"
-      title="Clic para cambiar 12h / 24h"
+      title="Clic para cambiar entre 24h y 12h AM/PM"
     ></section>
     <section id="camara-cctv" class="cctv-text"></section>
     <section id="estado">Cargando...</section>
@@ -130,11 +130,9 @@
       const ALTURA_SLOT = 44;
       const diasSemana = ["Dom", "Lun", "Mar", "Mié", "Jue", "Vie", "Sáb"];
 
-      // Formato de hora: false = 24h, true = 12h con AM/PM
-      let formato12 = false;
-      try {
-        formato12 = localStorage.getItem("cctv-formato12") === "1";
-      } catch (e) {}
+      // false = 24h (sin AM/PM), true = 12h con AM/PM
+      let usar12h = false;
+      let ultimaMitadVideo = null;
 
       function crearSlot(valores, claseExtra = "") {
         const slot = document.createElement("span");
@@ -215,10 +213,9 @@
         slotsAnioInferior.a4.slot,
       );
 
-      function aplicarVisibilidadAmPm() {
-        slots.ampm.slot.style.display = formato12 ? "inline-block" : "none";
+      function aplicarModoHora() {
+        slots.ampm.slot.style.display = usar12h ? "inline-block" : "none";
       }
-      aplicarVisibilidadAmPm();
 
       function moverRiel(s, val) {
         const idx = s.valores.indexOf(String(val));
@@ -233,7 +230,7 @@
         const m = String(a.getMonth() + 1).padStart(2, "0");
         const y = String(a.getFullYear());
         const horas24 = a.getHours();
-        const horaMostrada = formato12 ? horas24 % 12 || 12 : horas24;
+        const horaMostrada = usar12h ? horas24 % 12 || 12 : horas24;
         const h = String(horaMostrada).padStart(2, "0");
         const min = String(a.getMinutes()).padStart(2, "0");
         const seg = String(a.getSeconds()).padStart(2, "0");
@@ -262,32 +259,31 @@
         moverRiel(slots.ampm, horas24 < 12 ? "AM" : "PM");
       }
 
-      function establecerFormato(usarFormato12) {
-        if (formato12 === usarFormato12) return;
-        formato12 = usarFormato12;
-        try {
-          localStorage.setItem("cctv-formato12", formato12 ? "1" : "0");
-        } catch (e) {}
-        aplicarVisibilidadAmPm();
+      function establecerModoHora(nuevoModo12h) {
+        usar12h = Boolean(nuevoModo12h);
+        aplicarModoHora();
         actualizarReloj();
       }
 
-      // Alternar 12h / 24h al hacer clic manual en el reloj
-      relojEl.addEventListener("click", () => {
-        establecerFormato(!formato12);
-      });
-
-      // Alternar al cruzar la mitad del video hacia atrás (de segunda mitad a primera)
-      let enSegundaMitad = false;
-      video.addEventListener("timeupdate", () => {
-        if (!video.duration) return;
-        const pasoLaMitad = video.currentTime >= video.duration / 2;
-        if (enSegundaMitad && !pasoLaMitad) {
-          establecerFormato(!formato12);
+      function sincronizarConVideo() {
+        if (!video.duration || Number.isNaN(video.duration)) return;
+        const enSegundaMitad = video.currentTime >= video.duration / 2;
+        if (enSegundaMitad !== ultimaMitadVideo) {
+          ultimaMitadVideo = enSegundaMitad;
+          establecerModoHora(enSegundaMitad);
         }
-        enSegundaMitad = pasoLaMitad;
+      }
+
+      // Alternar manualmente entre 24h y 12h AM/PM al hacer clic en el reloj
+      relojEl.addEventListener("click", () => {
+        establecerModoHora(!usar12h);
       });
 
+      video.addEventListener("loadedmetadata", sincronizarConVideo);
+      video.addEventListener("timeupdate", sincronizarConVideo);
+      video.addEventListener("seeked", sincronizarConVideo);
+
+      aplicarModoHora();
       actualizarReloj();
       setInterval(actualizarReloj, 1000);
 
