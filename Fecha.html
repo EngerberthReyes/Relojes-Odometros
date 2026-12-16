@@ -23,7 +23,7 @@
         inset: 0;
         width: 100%;
         height: 100%;
-        object-fit: cover;
+        object-fit: fill;
         z-index: 1;
       }
       .cctv-text {
@@ -117,7 +117,7 @@
     <section
       id="reloj-cctv"
       class="cctv-text"
-      title="Clic para cambiar entre 24h y 12h AM/PM"
+      title="Automático: AM (12h) / PM (Militar 24h)"
     ></section>
     <section id="camara-cctv" class="cctv-text"></section>
     <section id="estado">Cargando...</section>
@@ -130,9 +130,9 @@
       const ALTURA_SLOT = 44;
       const diasSemana = ["Dom", "Lun", "Mar", "Mié", "Jue", "Vie", "Sáb"];
 
-      // false = 24h (sin AM/PM), true = 12h con AM/PM
-      let usar12h = false;
-      let ultimaMitadVideo = null;
+      // true = 12h con AM/PM | false = 24h militar sin etiqueta
+      let usar12h = true;
+      let modoManualHasta = 0;
 
       function crearSlot(valores, claseExtra = "") {
         const slot = document.createElement("span");
@@ -226,10 +226,20 @@
 
       function actualizarReloj() {
         const a = new Date();
+        const horas24 = a.getHours();
+
+        // Regla automática: si es AM (< 12) usa 12h; si es PM (>= 12) usa militar 24h
+        if (Date.now() > modoManualHasta) {
+          const debeSer12h = horas24 < 12;
+          if (usar12h !== debeSer12h) {
+            usar12h = debeSer12h;
+            aplicarModoHora();
+          }
+        }
+
         const d = String(a.getDate()).padStart(2, "0");
         const m = String(a.getMonth() + 1).padStart(2, "0");
         const y = String(a.getFullYear());
-        const horas24 = a.getHours();
         const horaMostrada = usar12h ? horas24 % 12 || 12 : horas24;
         const h = String(horaMostrada).padStart(2, "0");
         const min = String(a.getMinutes()).padStart(2, "0");
@@ -259,29 +269,13 @@
         moverRiel(slots.ampm, horas24 < 12 ? "AM" : "PM");
       }
 
-      function establecerModoHora(nuevoModo12h) {
-        usar12h = Boolean(nuevoModo12h);
+      // Clic para previsualizar el otro formato por 10 segundos antes de volver al automático
+      relojEl.addEventListener("click", () => {
+        modoManualHasta = Date.now() + 10000;
+        usar12h = !usar12h;
         aplicarModoHora();
         actualizarReloj();
-      }
-
-      function sincronizarConVideo() {
-        if (!video.duration || Number.isNaN(video.duration)) return;
-        const enSegundaMitad = video.currentTime >= video.duration / 2;
-        if (enSegundaMitad !== ultimaMitadVideo) {
-          ultimaMitadVideo = enSegundaMitad;
-          establecerModoHora(enSegundaMitad);
-        }
-      }
-
-      // Alternar manualmente entre 24h y 12h AM/PM al hacer clic en el reloj
-      relojEl.addEventListener("click", () => {
-        establecerModoHora(!usar12h);
       });
-
-      video.addEventListener("loadedmetadata", sincronizarConVideo);
-      video.addEventListener("timeupdate", sincronizarConVideo);
-      video.addEventListener("seeked", sincronizarConVideo);
 
       aplicarModoHora();
       actualizarReloj();
