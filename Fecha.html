@@ -150,14 +150,24 @@
         slot.className = ("slot-odometro " + claseExtra).trim();
         const riel = document.createElement("span");
         riel.className = "riel-odometro";
-        valores.forEach((val) => {
+
+        // Duplicamos los valores para que al llegar al final pueda seguir bajando sin retroceder
+        const tira = [...valores, ...valores];
+        tira.forEach((val) => {
           const item = document.createElement("span");
           item.className = "caracter-cctv";
           item.textContent = val;
           riel.appendChild(item);
         });
         slot.appendChild(riel);
-        return { slot, riel, valores };
+        return {
+          slot,
+          riel,
+          valores,
+          longitud: valores.length,
+          pasos: 0,
+          valorActual: null,
+        };
       };
 
       const crearSep = (t) => {
@@ -228,11 +238,43 @@
         slots.ampm.slot.classList.toggle("visible", usar12h);
       };
 
+      // Avanza siempre hacia abajo (incrementa pasos) para que los valores vengan desde abajo
       const moverRiel = (s, val) => {
-        const idx = s.valores.indexOf(String(val));
-        if (idx !== -1) {
-          s.riel.style.transform = `translateY(-${idx * ALTURA_SLOT}px)`;
+        const strVal = String(val);
+        if (s.valorActual === strVal) return;
+
+        const targetIdx = s.valores.indexOf(strVal);
+        if (targetIdx === -1) return;
+
+        if (s.valorActual === null) {
+          s.pasos = targetIdx;
+          s.valorActual = strVal;
+          s.riel.style.transition = "none";
+          s.riel.style.transform = `translateY(-${s.pasos * ALTURA_SLOT}px)`;
+          s.riel.getBoundingClientRect();
+          s.riel.style.transition =
+            "transform 0.4s cubic-bezier(0.16, 1, 0.3, 1)";
+          return;
         }
+
+        // Si ya dimos una vuelta completa, recentramos silenciosamente en la primera copia
+        if (s.pasos >= s.longitud) {
+          const baseIdx = s.pasos % s.longitud;
+          s.riel.style.transition = "none";
+          s.pasos = baseIdx;
+          s.riel.style.transform = `translateY(-${s.pasos * ALTURA_SLOT}px)`;
+          s.riel.getBoundingClientRect();
+          s.riel.style.transition =
+            "transform 0.4s cubic-bezier(0.16, 1, 0.3, 1)";
+        }
+
+        const actualMod = s.pasos % s.longitud;
+        let delta = (targetIdx - actualMod + s.longitud) % s.longitud;
+        if (delta === 0) delta = s.longitud;
+
+        s.pasos += delta;
+        s.valorActual = strVal;
+        s.riel.style.transform = `translateY(-${s.pasos * ALTURA_SLOT}px)`;
       };
 
       const actualizarReloj = () => {
