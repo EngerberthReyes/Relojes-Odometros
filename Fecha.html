@@ -84,7 +84,18 @@
       }
       .slot-odometro-ampm {
         width: 2.4ch;
+        max-width: 0;
+        margin-left: 0;
+        opacity: 0;
+        transition:
+          max-width 0.4s cubic-bezier(0.16, 1, 0.3, 1),
+          margin-left 0.4s cubic-bezier(0.16, 1, 0.3, 1),
+          opacity 0.25s ease;
+      }
+      .slot-odometro-ampm.visible {
+        max-width: 2.4ch;
         margin-left: 0.8ch;
+        opacity: 1;
       }
       .riel-odometro {
         display: flex;
@@ -214,7 +225,7 @@
       );
 
       function aplicarModoHora() {
-        slots.ampm.slot.style.display = usar12h ? "inline-block" : "none";
+        slots.ampm.slot.classList.toggle("visible", usar12h);
       }
 
       function moverRiel(s, val) {
