@@ -145,7 +145,7 @@
       let usar12h = true;
       let modoManualHasta = 0;
 
-      function crearSlot(valores, claseExtra = "") {
+      const crearSlot = (valores, claseExtra = "") => {
         const slot = document.createElement("span");
         slot.className = ("slot-odometro " + claseExtra).trim();
         const riel = document.createElement("span");
@@ -158,14 +158,14 @@
         });
         slot.appendChild(riel);
         return { slot, riel, valores };
-      }
+      };
 
-      function crearSep(t) {
+      const crearSep = (t) => {
         const s = document.createElement("span");
         s.className = "caracter-cctv";
         s.textContent = t;
         return s;
-      }
+      };
 
       const d09 = ["0", "1", "2", "3", "4", "5", "6", "7", "8", "9"];
       const slots = {
@@ -224,18 +224,18 @@
         slotsAnioInferior.a4.slot,
       );
 
-      function aplicarModoHora() {
+      const aplicarModoHora = () => {
         slots.ampm.slot.classList.toggle("visible", usar12h);
-      }
+      };
 
-      function moverRiel(s, val) {
+      const moverRiel = (s, val) => {
         const idx = s.valores.indexOf(String(val));
         if (idx !== -1) {
           s.riel.style.transform = `translateY(-${idx * ALTURA_SLOT}px)`;
         }
-      }
+      };
 
-      function actualizarReloj() {
+      const actualizarReloj = () => {
         const a = new Date();
         const horas24 = a.getHours();
 
@@ -278,7 +278,7 @@
         moverRiel(slots.s1, seg[0]);
         moverRiel(slots.s2, seg[1]);
         moverRiel(slots.ampm, horas24 < 12 ? "AM" : "PM");
-      }
+      };
 
       // Clic para previsualizar el otro formato por 10 segundos antes de volver al automático
       relojEl.addEventListener("click", () => {
@@ -293,13 +293,13 @@
       setInterval(actualizarReloj, 1000);
 
       let hayErrorGrave = false;
-      function mostrarError(msg) {
+      const mostrarError = (msg) => {
         hayErrorGrave = true;
         estado.style.display = "block";
         estado.style.background = "#ffdddd";
         estado.style.color = "#900";
         estado.textContent = msg;
-      }
+      };
 
       if (location.protocol === "file:") {
         mostrarError(
@@ -310,7 +310,7 @@
         mostrarError("ERROR: No se pudo cargar el video (Mimic.mp4).");
       });
 
-      function intentarPlay() {
+      const intentarPlay = () => {
         video
           .play()
           .then(() => {
@@ -327,7 +327,7 @@
             addEventListener("click", arrancar, { once: true });
             addEventListener("touchstart", arrancar, { once: true });
           });
-      }
+      };
 
       if (video.readyState >= 2) intentarPlay();
       else video.addEventListener("canplay", intentarPlay, { once: true });
@@ -336,7 +336,7 @@
       const canvas = document.createElement("canvas");
       const ctx = canvas.getContext("2d", { willReadFrequently: true });
 
-      function actualizar() {
+      const actualizar = () => {
         if (!hayErrorGrave && video.readyState >= 2 && video.videoWidth) {
           const todosLosCaracteres =
             document.querySelectorAll(".caracter-cctv");
@@ -390,7 +390,7 @@
           });
         }
         requestAnimationFrame(actualizar);
-      }
+      };
       actualizar();
     </script>
   </body>
