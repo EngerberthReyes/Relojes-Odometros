@@ -8,8 +8,6 @@
   box-sizing: border-box;
   margin: 0;
   padding: 0;
-  -webkit-text-stroke: 4px #000000;
-  paint-order: stroke fill;
 }
 body {
   background: #000;
@@ -34,6 +32,8 @@ video {
 .cctv-text {
   position: fixed;
   font-family: "Perfect DOS VGA 437 Win", "Courier New", monospace;
+  -webkit-text-stroke: 4px #000000;
+  paint-order: stroke fill;
   font-size: clamp(1.2rem, 2.5vw, 2rem);
   font-variant-numeric: tabular-nums;
   white-space: pre;
