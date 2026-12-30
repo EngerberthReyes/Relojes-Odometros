@@ -8,6 +8,8 @@
   box-sizing: border-box;
   margin: 0;
   padding: 0;
+  -webkit-text-stroke: 4px #000000;
+  paint-order: stroke fill;
 }
 body {
   background: #000;
